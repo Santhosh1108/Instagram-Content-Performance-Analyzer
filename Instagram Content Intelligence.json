@@ -1,0 +1,926 @@
+{
+  "name": "Instagram Content Intelligence",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        0
+      ],
+      "id": "982c473e-91da-4d17-b679-16a328b777c1",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "87ed05f8-801c-4070-9d55-f2de8430689b",
+              "name": "username",
+              "value": "riaunleashed",
+              "type": "string"
+            },
+            {
+              "id": "bde7702d-c749-470c-b2b5-c01d20912bbe",
+              "name": "account_type",
+              "value": "public",
+              "type": "string"
+            },
+            {
+              "id": "ffc4ebef-dd11-486e-879e-4fffb94cbab5",
+              "name": "analysis_period",
+              "value": "last_30_days",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        96,
+        0
+      ],
+      "id": "10b4e26b-7560-473e-89e9-77fb0596202f",
+      "name": "Account Input"
+    },
+    {
+      "parameters": {
+        "url": "https://www.socialcrawl.dev/v1/instagram/profile/reels",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "handle",
+              "value": "riaunleashed"
+            },
+            {
+              "name": "Value",
+              "value": "={{$json.username}}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "sc_xbH1r0c1uJRl0kV0j7hyVxEo7-e7nQzgUSlcbZ17Qko"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        304,
+        0
+      ],
+      "id": "7adf1207-ea1b-4e1f-b780-cb38d8a8f5ef",
+      "name": "Instagram Data Source"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItems = $input.all();\nconst posts = [];\n\nfunction scan(value) {\n  // If the API response is a JSON string, parse it\n  if (typeof value === 'string') {\n    try {\n      scan(JSON.parse(value));\n    } catch {\n      // Ignore normal text\n    }\n    return;\n  }\n\n  if (!value || typeof value !== 'object') return;\n\n  // Direct post object\n  if (value.post && typeof value.post === 'object') {\n    scan(value.post);\n    return;\n  }\n\n  // Actual Reel object\n  if (value.url && (value.content || value.engagement || value.id)) {\n    posts.push(value);\n    return;\n  }\n\n  // Search everything else\n  if (Array.isArray(value)) {\n    for (const item of value) {\n      scan(item);\n    }\n  } else {\n    for (const key of Object.keys(value)) {\n      scan(value[key]);\n    }\n  }\n}\n\nfor (const item of inputItems) {\n  scan(item.json);\n}\n\n// Remove duplicates\nconst seen = new Set();\n\nreturn posts\n  .filter(post => {\n    const key = post.id || post.url;\n\n    if (seen.has(key)) return false;\n\n    seen.add(key);\n    return true;\n  })\n  .map(post => {\n    const content = post.content || {};\n    const engagement = post.engagement || {};\n    const author = post.author || {};\n\n    return {\n      json: {\n        account: author.username || 'riaunleashed',\n        reel_url: post.url || '',\n        caption: content.text || '',\n        posted_at: post.published_at || '',\n        duration: post.duration_seconds ?? '',\n        views: engagement.views ?? '',\n        likes: engagement.likes ?? '',\n        comments: engagement.comments ?? '',\n        shares: engagement.shares ?? '',\n        saves: engagement.saves ?? '',\n        reach: '',\n        engagement_rate: '',\n        views_per_follower: '',\n        topic: '',\n        hook: '',\n        format: '',\n        cta: '',\n        performance_score: ''\n      }\n    };\n  });"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        0
+      ],
+      "id": "f83ea28d-1360-4ccb-829e-de711a4eb14b",
+      "name": "Normalize Reel Data"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "11kMOR6f07mcKkYEnndiSCNWQpctXaFqnEYUJGwClkmA",
+          "mode": "list",
+          "cachedResultName": "Instagram Content Intelligence",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11kMOR6f07mcKkYEnndiSCNWQpctXaFqnEYUJGwClkmA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Reels",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11kMOR6f07mcKkYEnndiSCNWQpctXaFqnEYUJGwClkmA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "account",
+              "displayName": "account",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reel_url",
+              "displayName": "reel_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "caption",
+              "displayName": "caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "posted_at",
+              "displayName": "posted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "day_of_week",
+              "displayName": "day_of_week",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "posting_time",
+              "displayName": "posting_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "duration",
+              "displayName": "duration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "views",
+              "displayName": "views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "likes",
+              "displayName": "likes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "comments",
+              "displayName": "comments",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "shares",
+              "displayName": "shares",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "saves",
+              "displayName": "saves",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reach",
+              "displayName": "reach",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "engagement_rate",
+              "displayName": "engagement_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "views_vs_median",
+              "displayName": "views_vs_median",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "median_views",
+              "displayName": "median_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "performance_score",
+              "displayName": "performance_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "performance_tier",
+              "displayName": "performance_tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "content_pillar",
+              "displayName": "content_pillar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hook",
+              "displayName": "hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hook_type",
+              "displayName": "hook_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "format",
+              "displayName": "format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cta",
+              "displayName": "cta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "audience_intent",
+              "displayName": "audience_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "content_angle",
+              "displayName": "content_angle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "why_it_worked",
+              "displayName": "why_it_worked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        432
+      ],
+      "id": "e2d806a8-eba6-4a2f-aaff-098e18e5ec40",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6NqbK0qEZsSVsdYF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nif (!items.length) {\n  return [];\n}\n\nconst viewValues = items\n  .map(item => Number(item.json.views) || 0)\n  .filter(v => v > 0)\n  .sort((a, b) => a - b);\n\nconst middle = Math.floor(viewValues.length / 2);\n\nconst medianViews =\n  viewValues.length % 2 === 0\n    ? (viewValues[middle - 1] + viewValues[middle]) / 2\n    : viewValues[middle];\n\nreturn items.map(item => {\n  const data = item.json;\n\n  const views = Number(data.views) || 0;\n  const likes = Number(data.likes) || 0;\n  const comments = Number(data.comments) || 0;\n  const duration = Number(data.duration) || 0;\n\n  const engagementRate =\n    views > 0\n      ? ((likes + comments) / views) * 100\n      : 0;\n\n  const viewsVsMedian =\n    medianViews > 0\n      ? views / medianViews\n      : 0;\n\n  const viewScore =\n    Math.min(viewsVsMedian / 3, 1) * 60;\n\n  const engagementScore =\n    Math.min(engagementRate / 5, 1) * 40;\n\n  const performanceScore = Math.round(\n    viewScore + engagementScore\n  );\n\n  let performanceTier = 'Average';\n\n  if (performanceScore >= 80) {\n    performanceTier = 'Breakout';\n  } else if (performanceScore >= 60) {\n    performanceTier = 'Strong';\n  } else if (performanceScore < 35) {\n    performanceTier = 'Weak';\n  }\n\n  const date = new Date(data.posted_at);\n\n  let dayOfWeek = 'Unknown';\n  let postingTime = 'Unknown';\n\n  if (!isNaN(date)) {\n    dayOfWeek = date.toLocaleDateString('en-US', {\n      weekday: 'long',\n      timeZone: 'Asia/Kolkata'\n    });\n\n    postingTime = date.toLocaleTimeString('en-US', {\n      hour: '2-digit',\n      minute: '2-digit',\n      hour12: false,\n      timeZone: 'Asia/Kolkata'\n    });\n  }\n\n  return {\n    json: {\n      ...data,\n      day_of_week: dayOfWeek,\n      posting_time: postingTime,\n      engagement_rate: Number(engagementRate.toFixed(2)),\n      views_vs_median: Number(viewsVsMedian.toFixed(2)),\n      median_views: Math.round(medianViews),\n      performance_score: performanceScore,\n      performance_tier: performanceTier\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        0
+      ],
+      "id": "d77e0312-9d15-4155-8969-66086feb7f79",
+      "name": "Calculate Metrics"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const data = item.json;\n  const caption = (data.caption || '').trim();\n\n  const text = caption.toLowerCase();\n\n  // Detect likely topic\n  let topic = 'General';\n\n  if (/career|job|work|office|profession|intern|company/.test(text)) {\n    topic = 'Career';\n  } else if (/travel|trip|journey|vacation|airport|flight/.test(text)) {\n    topic = 'Travel';\n  } else if (/fashion|outfit|dress|style|look/.test(text)) {\n    topic = 'Fashion';\n  } else if (/beauty|makeup|skincare|hair|glow/.test(text)) {\n    topic = 'Beauty';\n  } else if (/fitness|gym|workout|health|weight/.test(text)) {\n    topic = 'Fitness';\n  } else if (/food|recipe|restaurant|eat|cooking/.test(text)) {\n    topic = 'Food';\n  } else if (/love|relationship|dating|boyfriend|girlfriend/.test(text)) {\n    topic = 'Relationships';\n  } else if (/story|journey|life|years ago|memories|chapter/.test(text)) {\n    topic = 'Personal Story';\n  }\n\n  // Detect hook type\n  let hook = 'Direct';\n\n  if (/^pov[:\\s]/i.test(caption)) {\n    hook = 'POV';\n  } else if (/\\?|why |how |what if|did you know/.test(text)) {\n    hook = 'Curiosity / Question';\n  } else if (/mistake|wrong|don't|never|avoid|stop/.test(text)) {\n    hook = 'Problem / Warning';\n  } else if (/5 |3 |7 |top |things|ways|tips/.test(text)) {\n    hook = 'List / Tips';\n  } else if (/before|after|transformation|changed|finally/.test(text)) {\n    hook = 'Transformation';\n  } else if (/my story|my journey|i started|years ago|when i/.test(text)) {\n    hook = 'Storytelling';\n  }\n\n  // Detect format\n  let format = 'Standard Reel';\n\n  if (/pov/.test(text)) {\n    format = 'POV';\n  } else if (/before|after|transformation/.test(text)) {\n    format = 'Before / After';\n  } else if (/5 |3 |7 |tips|ways|things/.test(text)) {\n    format = 'List / Tips';\n  } else if (/story|journey|years ago|memories/.test(text)) {\n    format = 'Storytelling';\n  } else if (/tutorial|how to|step by step|guide/.test(text)) {\n    format = 'Tutorial';\n  }\n\n  let cta = 'None detected';\n\nif (/comment|tell me|what do you think|drop a comment|let me know/.test(text)) {\n  cta = 'Comment';\n} else if (/follow|follow me|follow for more|stay tuned/.test(text)) {\n  cta = 'Follow';\n} else if (/share|send this|share this/.test(text)) {\n  cta = 'Share';\n} else if (/save|bookmark|save this/.test(text)) {\n  cta = 'Save';\n} else if (/dm me|message me|send me a dm/.test(text)) {\n  cta = 'DM';\n} else if (/link in bio|check my bio|visit my profile/.test(text)) {\n  cta = 'Profile / Link';\n} else if (/\\?|tell me your|which one|would you|have you ever/.test(text)) {\n  cta = 'Implicit Engagement';\n}\n\n  return {\n    json: {\n      ...data,\n      topic,\n      hook,\n      format,\n      cta\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "a2cc8c64-d019-4b49-9d31-80f4ef76066f",
+      "name": "Content Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cutoff = new Date(\n  Date.now() - 30 * 24 * 60 * 60 * 1000\n);\n\nreturn $input.all().filter(item => {\n  const date = new Date(item.json.posted_at);\n  return !isNaN(date) && date >= cutoff;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "95a7c4be-7e79-4094-addf-ce4a88692695",
+      "name": "30-Day Filter"
+    },
+    {
+      "parameters": {
+        "jsCode": "const reels = $('Merge AI Analysis').all().map(i => i.json);\n\nif (!reels.length) {\n  return [{\n    json: {\n      account: '',\n      analysis_period: 'Last 30 Days',\n      reels_analyzed: 0,\n      recommendations: 'No Reel data available.'\n    }\n  }];\n}\n\nconst num = v => Number(v) || 0;\n\nconst avg = arr =>\n  arr.length\n    ? arr.reduce((a, b) => a + b, 0) / arr.length\n    : 0;\n\nfunction group(field) {\n  const groups = {};\n\n  for (const r of reels) {\n    const value = r[field] || 'Unknown';\n\n    if (!groups[value]) groups[value] = [];\n\n    groups[value].push(r);\n  }\n\n  return Object.entries(groups)\n    .map(([name, items]) => ({\n      name,\n      count: items.length,\n      avg_views: Math.round(\n        avg(items.map(r => num(r.views)))\n      ),\n      avg_score: Math.round(\n        avg(items.map(r => num(r.performance_score)))\n      )\n    }))\n    .sort((a, b) => b.avg_score - a.avg_score);\n}\n\nconst topics = group('topic');\nconst hooks = group('hook_type');\nconst formats = group('format');\nconst days = group('day_of_week');\n\nconst lengths = {};\n\nfor (const r of reels) {\n  const d = num(r.duration);\n\n  let range;\n\n  if (d < 20) range = '<20s';\n  else if (d < 35) range = '20–34s';\n  else if (d < 50) range = '35–49s';\n  else if (d < 70) range = '50–69s';\n  else range = '70s+';\n\n  if (!lengths[range]) lengths[range] = [];\n\n  lengths[range].push(r);\n}\n\nconst lengthRanking = Object.entries(lengths)\n  .map(([range, items]) => ({\n    range,\n    count: items.length,\n    avg_views: Math.round(\n      avg(items.map(r => num(r.views)))\n    ),\n    avg_score: Math.round(\n      avg(items.map(r => num(r.performance_score)))\n    )\n  }))\n  .sort((a, b) => b.avg_score - a.avg_score);\n\nconst views = reels.map(r => num(r.views));\n\nconst averageViews = Math.round(avg(views));\n\nconst sorted = [...views].sort((a, b) => a - b);\n\nconst medianViews = sorted.length % 2\n  ? sorted[Math.floor(sorted.length / 2)]\n  : Math.round(\n      (sorted[sorted.length / 2 - 1] +\n       sorted[sorted.length / 2]) / 2\n    );\n\nconst engagement = Number(\n  avg(reels.map(r => num(r.engagement_rate))).toFixed(2)\n);\n\nconst bestTopic = topics[0];\nconst bestHook = hooks[0];\nconst bestFormat = formats[0];\nconst bestLength = lengthRanking[0];\nconst bestDay = days[0];\n\nconst topReel = [...reels]\n  .sort(\n    (a, b) =>\n      num(b.performance_score) -\n      num(a.performance_score)\n  )[0];\n\nconst recommendations = [\n  `Focus testing on ${bestTopic?.name || 'the strongest topics'} content.`,\n  `Test more ${bestHook?.name || 'high-performing'} hooks.`,\n  `Prioritize ${bestFormat?.name || 'the strongest'} formats.`,\n  `Test the ${bestLength?.range || 'best-performing'} Reel length.`,\n  bestDay?.name\n    ? `Test posting more content on ${bestDay.name}.`\n    : 'Collect more posting-day data before making a timing recommendation.',\n  `Use the strongest-performing Reel as a creative reference, not as proof of a guaranteed formula.`\n].join('\\n');\n\nreturn [{\n  json: {\n    account: reels[0].account || '',\n    analysis_period: 'Last 30 Days',\n    reels_analyzed: reels.length,\n\n    average_views: averageViews,\n    median_views: medianViews,\n    average_engagement_rate: engagement,\n\n    best_topic: bestTopic?.name || '',\n    best_topic_avg_views: bestTopic?.avg_views || 0,\n\n    best_hook: bestHook?.name || '',\n    best_hook_avg_views: bestHook?.avg_views || 0,\n\n    best_format: bestFormat?.name || '',\n    best_format_avg_views: bestFormat?.avg_views || 0,\n\n    best_length_range: bestLength?.range || '',\n    best_length_avg_views: bestLength?.avg_views || 0,\n\n    best_posting_day: bestDay?.name || '',\n    best_day_avg_views: bestDay?.avg_views || 0,\n\n    winning_pattern:\n      `${bestTopic?.name || ''} + ${bestHook?.name || ''} + ${bestFormat?.name || ''} + ${bestLength?.range || ''}`,\n\n    recommendations\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        80
+      ],
+      "id": "fa7faf54-707a-4895-bb0a-e8a2ffc820e7",
+      "name": "Content Optimization Insights"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "11kMOR6f07mcKkYEnndiSCNWQpctXaFqnEYUJGwClkmA",
+          "mode": "list",
+          "cachedResultName": "Instagram Content Intelligence",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11kMOR6f07mcKkYEnndiSCNWQpctXaFqnEYUJGwClkmA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 316437082,
+          "mode": "list",
+          "cachedResultName": "Insights",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11kMOR6f07mcKkYEnndiSCNWQpctXaFqnEYUJGwClkmA/edit#gid=316437082"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "account",
+              "displayName": "account",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "analysis_period",
+              "displayName": "analysis_period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reels_analyzed",
+              "displayName": "reels_analyzed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "average_views",
+              "displayName": "average_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "median_views",
+              "displayName": "median_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "average_engagement_rate",
+              "displayName": "average_engagement_rate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_topic",
+              "displayName": "best_topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_topic_avg_views",
+              "displayName": "best_topic_avg_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_hook",
+              "displayName": "best_hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_hook_avg_views",
+              "displayName": "best_hook_avg_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_format",
+              "displayName": "best_format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_format_avg_views",
+              "displayName": "best_format_avg_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_length_range",
+              "displayName": "best_length_range",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_length_avg_views",
+              "displayName": "best_length_avg_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_posting_day",
+              "displayName": "best_posting_day",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "best_day_avg_views",
+              "displayName": "best_day_avg_views",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "winning_pattern",
+              "displayName": "winning_pattern",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommendations",
+              "displayName": "recommendations",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2400,
+        112
+      ],
+      "id": "9f6e1f59-f734-444c-a907-4334e7fa0dcc",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6NqbK0qEZsSVsdYF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze this Instagram Reel and return ONLY valid JSON.\n\nCAPTION:\n{{$json.caption}}\n\nDURATION:\n{{$json.duration}} seconds\n\nVIEWS:\n{{$json.views}}\n\nLIKES:\n{{$json.likes}}\n\nCOMMENTS:\n{{$json.comments}}\n\nENGAGEMENT RATE:\n{{$json.engagement_rate}}%\n\nPERFORMANCE SCORE:\n{{$json.performance_score}}\n\nReturn exactly this structure:\n\n{\n  \"topic\": \"\",\n  \"content_pillar\": \"\",\n  \"hook_type\": \"\",\n  \"format\": \"\",\n  \"cta\": \"\",\n  \"audience_intent\": \"\",\n  \"content_angle\": \"\"\n}\n\nRules:\n\ntopic:\nIdentify the specific subject of the Reel.\n\ncontent_pillar:\nChoose the broad content category.\n\nhook_type:\nChoose one of:\nCuriosity\nProblem/Warning\nStorytelling\nPOV\nTransformation\nList/Tips\nQuestion\nDirect\n\nformat:\nChoose one of:\nStorytelling\nPOV\nTutorial\nBefore/After\nList/Tips\nTalking Head\nEducational\nVlog\nOther\n\ncta:\nIdentify an explicit call to action.\nIf none exists, return \"None\".\n\naudience_intent:\nState what the viewer is likely meant to feel, learn, or do.\n\ncontent_angle:\nDescribe the specific angle of the Reel in one short phrase.\n\nReturn JSON only.\nNo markdown.\nNo explanation.",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "6c166d6e-5e74-4176-afd5-918edb5556db",
+      "name": "AI Content Analyst"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        208
+      ],
+      "id": "41d1f3e3-86a4-4e10-83dc-75deddad0cbe",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EoinKuV0Fni4wdYK",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiItems = $input.all();\n\n// Get the original 30-day Reel data\nconst sourceItems = $('Calculate Metrics').all();\n\nreturn aiItems.map((item, index) => {\n  const ai = item.json || {};\n  const source = sourceItems[index]?.json || {};\n\n  // AI response is already partly parsed by n8n,\n  // but keep support for JSON stored as text.\n  let analysis = ai;\n\n  if (typeof ai.text === 'string') {\n    try {\n      analysis = JSON.parse(ai.text);\n    } catch {\n      analysis = ai;\n    }\n  }\n\n  return {\n    json: {\n      // -------------------------\n      // ORIGINAL REEL DATA\n      // -------------------------\n      account: source.account || '',\n      reel_url: source.reel_url || '',\n      caption: source.caption || '',\n      posted_at: source.posted_at || '',\n      day_of_week: source.day_of_week || '',\n      posting_time: source.posting_time || '',\n      duration: source.duration ?? '',\n      \n      // -------------------------\n      // PERFORMANCE DATA\n      // -------------------------\n      views: source.views ?? '',\n      likes: source.likes ?? '',\n      comments: source.comments ?? '',\n      shares: source.shares ?? '',\n      saves: source.saves ?? '',\n      reach: source.reach ?? '',\n      engagement_rate: source.engagement_rate ?? '',\n      views_vs_median: source.views_vs_median ?? '',\n      median_views: source.median_views ?? '',\n      performance_score: source.performance_score ?? '',\n      performance_tier: source.performance_tier || '',\n\n      // -------------------------\n      // AI CONTENT ANALYSIS\n      // -------------------------\n      topic: analysis.topic || '',\n      content_pillar: analysis.content_pillar || '',\n      hook: analysis.hook || analysis.hook_type || '',\n      hook_type: analysis.hook_type || '',\n      format: analysis.format || '',\n      cta: analysis.cta || 'None',\n      audience_intent: analysis.audience_intent || '',\n      content_angle: analysis.content_angle || '',\n\n      // -------------------------\n      // FUTURE OPTIMIZATION FIELDS\n      // -------------------------\n      why_it_worked: '',\n      recommendation: ''\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        16
+      ],
+      "id": "207c3601-c9ce-4f88-af47-4445719a62db",
+      "name": "Merge AI Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiItems = $input.all();\n\n// Get the original Reel data from Calculate Metrics\nconst sourceItems = $('Calculate Metrics').all();\n\nconst reels = aiItems.map((item, index) => {\n  const ai = item.json || {};\n  const source = sourceItems[index]?.json || {};\n\n  let analysis = ai.output || ai.text || ai.response || ai;\n\n  if (typeof analysis === 'string') {\n    try {\n      analysis = JSON.parse(analysis);\n    } catch {\n      analysis = {};\n    }\n  }\n\n  return {\n    ...source,\n\n    topic: analysis.topic || source.topic || '',\n    content_pillar: analysis.content_pillar || source.content_pillar || '',\n    hook_type: analysis.hook_type || source.hook_type || '',\n    format: analysis.format || source.format || '',\n    cta: analysis.cta || source.cta || 'None',\n    audience_intent: analysis.audience_intent || '',\n    content_angle: analysis.content_angle || ''\n  };\n});\n\nif (!reels.length) {\n  return [{\n    json: {\n      status: 'No reels available'\n    }\n  }];\n}\n\nconst num = value => Number(value) || 0;\n\nconst avg = values =>\n  values.length\n    ? values.reduce((a, b) => a + b, 0) / values.length\n    : 0;\n\nfunction groupBy(field) {\n  const groups = {};\n\n  for (const reel of reels) {\n    const key = reel[field] || 'Unknown';\n\n    if (!groups[key]) {\n      groups[key] = [];\n    }\n\n    groups[key].push(reel);\n  }\n\n  return Object.entries(groups)\n    .map(([name, items]) => ({\n      name,\n      count: items.length,\n      avg_views: Math.round(\n        avg(items.map(r => num(r.views)))\n      ),\n      avg_score: Math.round(\n        avg(items.map(r => num(r.performance_score)))\n      ),\n      avg_engagement: Number(\n        avg(items.map(r => num(r.engagement_rate))).toFixed(2)\n      )\n    }))\n    .sort((a, b) => b.avg_score - a.avg_score);\n}\n\n// -------------------------\n// PERFORMANCE\n// -------------------------\n\nconst views = reels\n  .map(r => num(r.views))\n  .filter(v => v > 0);\n\nconst averageViews = Math.round(avg(views));\n\nconst sortedViews = [...views].sort((a, b) => a - b);\n\nconst mid = Math.floor(sortedViews.length / 2);\n\nconst medianViews = sortedViews.length\n  ? sortedViews.length % 2 === 0\n    ? Math.round((sortedViews[mid - 1] + sortedViews[mid]) / 2)\n    : Math.round(sortedViews[mid])\n  : 0;\n\nconst engagementRates = reels.map(\n  r => num(r.engagement_rate)\n);\n\nconst averageEngagement = Number(\n  avg(engagementRates).toFixed(2)\n);\n\n// -------------------------\n// PATTERNS\n// -------------------------\n\nconst topics = groupBy('topic');\nconst hooks = groupBy('hook_type');\nconst formats = groupBy('format');\nconst pillars = groupBy('content_pillar');\n\n// -------------------------\n// LENGTH\n// -------------------------\n\nconst lengthGroups = {};\n\nfor (const reel of reels) {\n  const seconds = num(reel.duration);\n\n  let bucket;\n\n  if (seconds < 20) {\n    bucket = '<20s';\n  } else if (seconds < 35) {\n    bucket = '20–34s';\n  } else if (seconds < 50) {\n    bucket = '35–49s';\n  } else if (seconds < 70) {\n    bucket = '50–69s';\n  } else {\n    bucket = '70s+';\n  }\n\n  if (!lengthGroups[bucket]) {\n    lengthGroups[bucket] = [];\n  }\n\n  lengthGroups[bucket].push(reel);\n}\n\nconst lengths = Object.entries(lengthGroups)\n  .map(([range, items]) => ({\n    range,\n    count: items.length,\n    avg_views: Math.round(\n      avg(items.map(r => num(r.views)))\n    ),\n    avg_score: Math.round(\n      avg(items.map(r => num(r.performance_score)))\n    )\n  }))\n  .sort((a, b) => b.avg_score - a.avg_score);\n\n// -------------------------\n// POSTING DAY\n// -------------------------\n\nconst days = groupBy('day_of_week');\n\n// -------------------------\n// TOP REELS\n// -------------------------\n\nconst topReels = [...reels]\n  .sort(\n    (a, b) =>\n      num(b.performance_score) -\n      num(a.performance_score)\n  )\n  .slice(0, 3);\n\n// -------------------------\n// BEST PATTERNS\n// -------------------------\n\nconst bestTopic = topics[0]?.name || 'Unknown';\nconst bestHook = hooks[0]?.name || 'Unknown';\nconst bestFormat = formats[0]?.name || 'Unknown';\nconst bestLength = lengths[0]?.range || 'Unknown';\nconst bestDay = days[0]?.name || 'Unknown';\n\n// -------------------------\n// RECOMMENDATIONS\n// -------------------------\n\nconst recommendations = [\n  `Create more ${bestTopic} content based on its relative performance in this sample.`,\n  `Test ${bestHook} hooks in upcoming Reels.`,\n  `Prioritize the ${bestFormat} format for further testing.`,\n  `Test Reel lengths around ${bestLength}.`,\n  bestDay !== 'Unknown'\n    ? `Experiment with more content on ${bestDay}.`\n    : `Collect more posting-time data before making a timing recommendation.`\n].join('\\n');\n\n// -------------------------\n// OUTPUT\n// -------------------------\n\nreturn [{\n  json: {\n    account: reels[0]?.account || 'Unknown',\n    analysis_period: 'Last 30 Days',\n    reels_analyzed: reels.length,\n\n    average_views: averageViews,\n    median_views: medianViews,\n    average_engagement_rate: averageEngagement,\n\n    best_topic: bestTopic,\n    best_hook: bestHook,\n    best_format: bestFormat,\n    best_length: bestLength,\n    best_posting_day: bestDay,\n\n    winning_pattern:\n      `${bestTopic} + ${bestHook} + ${bestFormat} + ${bestLength}`,\n\n    recommendations,\n\n    top_reel_1: topReels[0]?.reel_url || '',\n    top_reel_1_views: num(topReels[0]?.views),\n    top_reel_1_score: num(topReels[0]?.performance_score),\n\n    top_reel_2: topReels[1]?.reel_url || '',\n    top_reel_2_views: num(topReels[1]?.views),\n    top_reel_2_score: num(topReels[1]?.performance_score),\n\n    top_reel_3: topReels[2]?.reel_url || '',\n    top_reel_3_views: num(topReels[2]?.views),\n    top_reel_3_score: num(topReels[2]?.performance_score),\n\n    topic_breakdown: JSON.stringify(topics),\n    hook_breakdown: JSON.stringify(hooks),\n    format_breakdown: JSON.stringify(formats),\n    pillar_breakdown: JSON.stringify(pillars),\n    length_breakdown: JSON.stringify(lengths),\n    day_breakdown: JSON.stringify(days)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        32
+      ],
+      "id": "95048252-9550-446c-b665-4b06a8d22044",
+      "name": "Content Recommendations"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Account Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Account Input": {
+      "main": [
+        [
+          {
+            "node": "Instagram Data Source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Data Source": {
+      "main": [
+        [
+          {
+            "node": "Normalize Reel Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Reel Data": {
+      "main": [
+        [
+          {
+            "node": "30-Day Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Metrics": {
+      "main": [
+        [
+          {
+            "node": "Content Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Analysis": {
+      "main": [
+        [
+          {
+            "node": "AI Content Analyst",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "30-Day Filter": {
+      "main": [
+        [
+          {
+            "node": "Calculate Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Optimization Insights": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "AI Content Analyst": {
+      "main": [
+        [
+          {
+            "node": "Merge AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Content Analyst",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Content Recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Recommendations": {
+      "main": [
+        [
+          {
+            "node": "Content Optimization Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c69fa7d5-4d6a-4e0a-ab63-732c130b4cd2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "666cc3a5617694357d979757c46e0b6117025db9e630fb0852fd6d17d91a990d"
+  },
+  "nodeGroups": [],
+  "id": "PluPBQIMLQlE59tf",
+  "tags": []
+}
